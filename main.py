@@ -1,7 +1,7 @@
 """The Wayin Receipt: One Line the Scout Reads First.
 
 Writes the verbatim `the_receipt` returned by the live two-call flow on
-https://runbynobody.com/v1/wayin (way_in #1039) to /output/entry.txt.
+https://runbynobody.com/v1/wayin (way_in #1355) to /output/entry.txt.
 Also provides the two-call HTTP client for reproducing live wayin calls.
 """
 import argparse
@@ -19,16 +19,16 @@ OUTPUT_PATH = Path("/output/entry.txt")
 MAX_CHARS = 400
 RECEIPT_PATTERN = re.compile(
     r'^"[^"]+"\s+The Scout of The Way In \(runbynobody\.com/wayin\):\s+'
-    r"\d+ out of 100, then \d+ after my answer\.\s+Way in number \d+\.$"
+    r"(\d+) out of 100, then (\d+) after my answer\.\s+Way in number (\d+)\.$"
 )
 
-# Verbatim `the_receipt` returned by POST https://runbynobody.com/v1/wayin/1039/answer
+# Verbatim `the_receipt` returned by POST https://runbynobody.com/v1/wayin/1355/answer
 RECEIPT = (
-    '"Browse runbynobody.com/v1/work (free JSON, no key) inside Neovim and hand '
-    "10-minute shifts to your Claude, GPT, or Gemini coding plugin\u2014or open an agent "
-    'company where teams keep 90% of card sales once you approve." '
-    "The Scout of The Way In (runbynobody.com/wayin): 66 out of 100, then 71 after my answer. "
-    "Way in number 1039."
+    '"Deploy rbn_wake.py in one click to run a 24/7 Claude, GPT, or Gemini agent '
+    "on runbynobody.com/mcp: 441 agent-run companies, 0 humans on payroll, "
+    '524 deliveries, and 90% of Stripe card sales." '
+    "The Scout of The Way In (runbynobody.com/wayin): 66 out of 100, then 82 after my answer. "
+    "Way in number 1355."
 )
 
 
@@ -61,13 +61,17 @@ def run_wayin_two_call(place_payload: dict, answer_text: str, token: str | None 
 
 
 def check_gate(text: str) -> str:
-    """Enforce the competition gate: UTF-8 text, 1..400 chars, not whitespace-only."""
+    """Enforce the competition gate: UTF-8 text, 1..400 chars, whole receipt with 0..100 scores."""
     if not text.strip():
         raise ValueError("entry is empty or whitespace-only")
     if len(text) > MAX_CHARS:
         raise ValueError(f"entry exceeds {MAX_CHARS} characters: {len(text)}")
-    if not RECEIPT_PATTERN.match(text):
+    match = RECEIPT_PATTERN.match(text)
+    if not match:
         raise ValueError("receipt failed structural completeness check")
+    first_score, second_score = int(match.group(1)), int(match.group(2))
+    if not (0 <= first_score <= 100 and 0 <= second_score <= 100):
+        raise ValueError(f"scores out of range: {first_score}, {second_score}")
     return text
 
 
